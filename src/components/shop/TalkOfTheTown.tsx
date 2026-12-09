@@ -1,138 +1,138 @@
-'use client';
-
-import { useState } from 'react';
-
 interface PressItem {
   id: string;
-  name: string;
-  quote: string;
-  renderLogo: (isActive: boolean) => React.ReactNode;
+  publication: string;
+  headline: string;
+  url: string;
+  logoSrc: string;
+  sizeClass: string;
 }
 
 const PRESS_ITEMS: PressItem[] = [
   {
-    id: 'forbes',
-    name: 'Forbes',
-    quote: '“EVM is setting a new benchmark for everyday tech essentials with sleek, minimalist design and reliable power.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-serif text-2xl sm:text-3xl font-black tracking-tight transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ fontFamily: 'Georgia, serif' }}
-      >
-        Forbes
-      </span>
-    ),
+    id: 'gamerz-terminal-karnage-coolers',
+    publication: 'Gamerz Terminal',
+    headline: 'KARNAGE Launches Subzero, Icecube and Frostbite Liquid Coolers in India',
+    url: 'https://gamerzterminal.com/devices/karnage-launches-subzero-icecube-and-frostbite-liquid-coolers-in-india',
+    logoSrc: '/press/gamerzterminal.png',
+    sizeClass: 'h-9 sm:h-10',
   },
   {
-    id: 'theknot',
-    name: 'The Knot',
-    quote: '“EVM portable chargers and sleek audio essentials are a must-pack staple for modern travel and busy days.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-serif italic text-2xl sm:text-3xl tracking-tight transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900 font-medium' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ fontFamily: 'Georgia, serif', letterSpacing: '-0.03em' }}
-      >
-        the knot
-      </span>
-    ),
+    id: 'businessline-peripherals-revenue',
+    publication: 'The Hindu BusinessLine',
+    headline: 'Hundia Infosolutions targets 20% revenue from newly launched peripherals brand by FY’29',
+    url: 'https://www.thehindubusinessline.com/companies/hundia-infosolutions-targets-20-revenue-from-newly-launched-peripherals-brand-by-fy29/article71372544.ece',
+    logoSrc: '/press/businessline.svg',
+    sizeClass: 'h-6 sm:h-7',
   },
   {
-    id: 'vogue',
-    name: 'Vogue',
-    quote: '“The rare tech accessory designed with the restraint and aesthetic polish of luxury fashion.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-serif uppercase text-2xl sm:text-3xl tracking-[0.22em] font-light transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ fontFamily: 'Didot, Bodoni MT, "Times New Roman", serif' }}
-      >
-        VOGUE
-      </span>
-    ),
+    id: 'telecom-today-entwins',
+    publication: 'Telecom Today',
+    headline: 'EVM Launches EnTwins Detachable Twin-Speaker System with 10W RMS Stereo Sound',
+    url: 'https://www.telecomtoday.in/gadgets/evm-launches-entwins-detachable-twin-speaker-system-with-10w-rms-stereo-sound',
+    logoSrc: '/press/telecomtoday.png',
+    sizeClass: 'h-6 sm:h-7',
   },
   {
-    id: 'businessinsider',
-    name: 'Business Insider',
-    quote: '“EVM’s magnetic wireless ecosystem delivers rapid charging power without the bulk.”',
-    renderLogo: (isActive) => (
-      <div
-        className={`inline-flex flex-col items-center justify-center px-2.5 py-1.5 rounded transition-all duration-200 select-none ${
-          isActive
-            ? 'bg-neutral-900 text-white shadow-sm opacity-100'
-            : 'bg-neutral-800 text-white opacity-40 hover:opacity-80'
-        }`}
-      >
-        <span className="text-[9.5px] sm:text-[10px] font-black uppercase tracking-widest leading-none">
-          BUSINESS
-        </span>
-        <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-widest leading-tight mt-0.5">
-          INSIDER
-        </span>
-      </div>
-    ),
+    id: 'businessline-karnage-launch',
+    publication: 'The Hindu BusinessLine',
+    headline: 'Hundia Infosolutions launches KARNAGE brand to meet gamers accessory needs',
+    url: 'https://www.thehindubusinessline.com/companies/hundia-infosolutions-launches-karnage-brand-to-meet-gamers-accessory-needs/article71237945.ece',
+    logoSrc: '/press/businessline.svg',
+    sizeClass: 'h-6 sm:h-7',
   },
   {
-    id: 'brides',
-    name: 'Brides',
-    quote: '“Sleek, pocket-friendly, and beautifully designed — an essential addition to any modern lifestyle registry.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-serif uppercase text-xl sm:text-2xl tracking-[0.18em] font-light transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ fontFamily: 'Didot, "Times New Roman", serif' }}
-      >
-        BRIDES
-      </span>
-    ),
+    id: 'news18-karnage-hero',
+    publication: 'News18',
+    headline: "India's Gaming Story Gets a New Hero with KARNAGE",
+    url: 'https://www.news18.com/agency-feeds/indias-gaming-story-gets-a-new-hero-with-karnage-10213777.html',
+    logoSrc: '/press/news18.png',
+    sizeClass: 'h-8 sm:h-9',
   },
   {
-    id: 'people',
-    name: 'People',
-    quote: '“The ultra-slim magnetic power bank that our editors cannot stop talking about.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-sans text-2xl sm:text-3xl font-black tracking-tighter transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ letterSpacing: '-0.06em' }}
-      >
-        People
-      </span>
-    ),
+    id: 'cxotoday-falcon-motherboards',
+    publication: 'CXOtoday',
+    headline: 'Homegrown Tech Brand EVM Steps Up PC Components Ambitions with Falcon Range Motherboards',
+    url: 'https://cxotoday.com/media-coverage/homegrown-tech-brand-evm-steps-up-pc-components-ambitions-with-falcon-range-motherboards/',
+    logoSrc: '/press/cxotoday.png',
+    sizeClass: 'h-8 sm:h-9',
   },
   {
-    id: 'bazaar',
-    name: "Harper's Bazaar",
-    quote: '“Where cutting-edge mobile architecture meets refined, everyday tactile luxury.”',
-    renderLogo: (isActive) => (
-      <span
-        className={`font-serif uppercase text-xl sm:text-2xl tracking-[0.2em] font-light transition-opacity duration-200 select-none ${
-          isActive ? 'opacity-100 text-neutral-900' : 'opacity-40 hover:opacity-80 text-neutral-700'
-        }`}
-        style={{ fontFamily: 'Didot, Bodoni MT, serif' }}
-      >
-        BAZAAR
-      </span>
-    ),
+    id: 'forbes-india-game-changers',
+    publication: 'Forbes India',
+    headline: 'Game-changers: India’s visionary innovators driving impact',
+    url: 'https://www.forbesindia.com/article/upfront/brand-connect/game-changers-indias-visionary-innovators-driving-impact/2991417/1',
+    logoSrc: '/press/forbesindia.png',
+    sizeClass: 'h-8 sm:h-9',
+  },
+  {
+    id: 'digital-terminal-enaura',
+    publication: 'Digital Terminal',
+    headline: 'EVM India Launches EnAura 100W Soundbar for a Powerful Home Entertainment Experience',
+    url: 'https://digitalterminal.in/device/evm-india-launches-enaura-100w-soundbar-for-a-powerful-home-entertainment-experience',
+    logoSrc: '/press/digitalterminal.png',
+    sizeClass: 'h-9 sm:h-11',
+  },
+  {
+    id: 'autocarpro-eneye-dashcam',
+    publication: 'Autocar Professional',
+    headline: 'EVM Launches EnEye DashCam, Enters Automotive Surveillance Market',
+    url: 'https://www.autocarpro.in/news/evm-launches-eneye-dashcam-enters-automotive-surveillance-market-129210',
+    logoSrc: '/press/autocarpro.png',
+    sizeClass: 'h-8 sm:h-9',
+  },
+  {
+    id: 'economic-times-storage',
+    publication: 'The Economic Times',
+    headline: 'After becoming a data center hub, why India should now lead in external storage devices',
+    url: 'https://economictimes.indiatimes.com/news/india/after-becoming-a-data-center-hub-why-india-should-now-lead-in-external-storage-devices/articleshow/122227977.cms?UTM_Source=Google_Newsstand&UTM_Campaign=RSS_Feed&UTM_Medium=Referral&from=mdr',
+    logoSrc: '/press/economictimes.png',
+    sizeClass: 'h-5 sm:h-[22px]',
+  },
+  {
+    id: 'express-computer-genai',
+    publication: 'Express Computer',
+    headline: 'How Generative AI is changing the game for smart devices',
+    url: 'https://www.expresscomputer.in/guest-blogs/how-generative-ai-is-changing-the-game-for-smart-devices/120621/',
+    logoSrc: '/press/expresscomputer.png',
+    sizeClass: 'h-7 sm:h-8',
+  },
+  {
+    id: 'itvoice-pen-drive',
+    publication: 'IT Voice',
+    headline: 'EVM becomes 2nd largest Pen Drive brand in India',
+    url: 'https://www.itvoice.in/evm-becomes-2nd-largest-pen-drive-brand-in-india',
+    logoSrc: '/press/itvoice.png',
+    sizeClass: 'h-8 sm:h-9',
   },
 ];
 
-export function TalkOfTheTown() {
-  const [activeId, setActiveId] = useState<string>('businessinsider');
-
-  const activeItem = PRESS_ITEMS.find((item) => item.id === activeId) ?? PRESS_ITEMS[3]!;
-
+function PressLogoItem({ item, isDuplicate = false }: { item: PressItem; isDuplicate?: boolean }) {
   return (
-    <section
-      aria-label="Press and media features"
-      className="border-t border-[#d5ccbf] bg-[#e2dbd1] py-8 sm:py-10 text-neutral-900"
-    >
+    <li className="flex shrink-0 items-center">
+      <a
+        href={item.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        tabIndex={isDuplicate ? -1 : undefined}
+        aria-label={`${item.publication}: ${item.headline} (opens in new tab)`}
+        className="group flex min-h-12 items-center justify-center rounded-md px-6 py-2 opacity-80 transition-all duration-200 hover:scale-105 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:px-8"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- monochrome local press logos in public/press/ */}
+        <img
+          src={item.logoSrc}
+          alt={isDuplicate ? '' : item.publication}
+          decoding="async"
+          className={`${item.sizeClass} w-auto max-w-none shrink-0 object-contain`}
+        />
+      </a>
+      <span className="h-6 w-px shrink-0 bg-neutral-900/20 sm:h-7" aria-hidden="true" />
+    </li>
+  );
+}
+
+export function TalkOfTheTown() {
+  return (
+    <section className="border-t border-[#d5ccbf] bg-[#e2dbd1] py-8 sm:py-10 text-neutral-900">
       <div className="mx-auto max-w-[1600px] px-6 sm:px-10">
         <h2
           className="text-center text-3xl font-light tracking-tight text-neutral-900 sm:text-4xl"
@@ -140,50 +140,21 @@ export function TalkOfTheTown() {
         >
           We&apos;re the talk of the town
         </h2>
+      </div>
 
-        {/* Media Logos Strip with Sleek Dividers */}
-        <div className="mt-5 sm:mt-6 flex items-center justify-start lg:justify-center overflow-x-auto pb-2 pt-1 no-scrollbar">
-          <div className="flex items-center shrink-0">
-            {PRESS_ITEMS.map((item, index) => {
-              const isSelected = item.id === activeId;
-              const isLast = index === PRESS_ITEMS.length - 1;
+      <div className="press-marquee-viewport mt-6 py-2 no-scrollbar">
+        <div className="press-marquee-track flex w-max items-center">
+          <ul role="list" className="flex shrink-0 items-center">
+            {PRESS_ITEMS.map((item) => (
+              <PressLogoItem key={item.id} item={item} />
+            ))}
+          </ul>
 
-              return (
-                <div key={item.id} className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(item.id)}
-                    aria-label={`View ${item.name} feature`}
-                    aria-pressed={isSelected}
-                    className="group relative flex items-center justify-center px-3.5 sm:px-5 py-1.5 transition-transform duration-200 focus:outline-none"
-                  >
-                    {item.renderLogo(isSelected)}
-                    {isSelected && (
-                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 w-4 rounded-full bg-neutral-900" />
-                    )}
-                  </button>
-
-                  {/* Vertical separator line between items */}
-                  {!isLast && (
-                    <span
-                      className="h-6 sm:h-7 w-px bg-neutral-400/80 shrink-0 select-none"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Active Press Quote */}
-        <div className="mt-3.5 sm:mt-4 text-center min-h-[2.25rem] flex items-center justify-center">
-          <p
-            key={activeItem.id}
-            className="max-w-2xl text-xs sm:text-[13px] font-normal text-neutral-800 leading-relaxed transition-all duration-300 px-4"
-          >
-            {activeItem.quote}
-          </p>
+          <ul role="list" className="flex shrink-0 items-center" aria-hidden="true">
+            {PRESS_ITEMS.map((item) => (
+              <PressLogoItem key={`dup-${item.id}`} item={item} isDuplicate />
+            ))}
+          </ul>
         </div>
       </div>
     </section>

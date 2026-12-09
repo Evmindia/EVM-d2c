@@ -79,6 +79,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="scroll-smooth" style={{ colorScheme: 'light' }}>
       <head>
+        {/* Bing Webmaster Tools Ownership Verification */}
+        <meta name="msvalidate.01" content="9B78BD0FD57C6ACB47BEEBB7A80DCC24" />
+
         {/* Resource Hints for High-Speed Image Loading (CDN Preconnect) */}
         <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />

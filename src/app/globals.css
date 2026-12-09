@@ -54,4 +54,37 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .press-marquee-viewport {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 3rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .press-marquee-viewport {
+      overflow: hidden;
+      scroll-snap-type: none;
+      mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+    }
+
+    .press-marquee-track {
+      animation: press-marquee-scroll 48s linear infinite;
+      will-change: transform;
+    }
+
+    .press-marquee-viewport:hover .press-marquee-track,
+    .press-marquee-viewport:focus-within .press-marquee-track {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes press-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }

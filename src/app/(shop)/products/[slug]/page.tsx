@@ -48,7 +48,7 @@ export async function generateMetadata({
   const pageTitle = product.seo?.title || `${product.title} | EVM India`;
 
   return {
-    title: pageTitle,
+    title: pageTitle.includes('EVM') ? { absolute: pageTitle } : pageTitle,
     description,
     alternates: { canonical },
     openGraph: {

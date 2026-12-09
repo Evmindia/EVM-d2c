@@ -113,14 +113,14 @@ export async function generateMetadata({
   const cat = typeof sp.category === 'string' ? sp.category : undefined;
   const seo = cat ? CATEGORY_SEO[cat] : undefined;
 
-  const title = seo?.title || 'All Products — Power Banks, Headphones & Earphones | EVM India';
+  const title = seo?.title || 'All Products — Power Banks & Audio | EVM India';
   const description =
     seo?.description ||
     'Explore the complete EVM collection of magnetic power banks, ANC wireless headphones, and Type-C earphones. Fast doorstep delivery across 625+ Indian cities.';
   const canonical = cat ? absoluteUrl(`/products?category=${cat}`) : absoluteUrl('/products');
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical },
     openGraph: {

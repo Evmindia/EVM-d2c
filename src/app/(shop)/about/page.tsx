@@ -5,10 +5,11 @@ import { organizationJsonLd, breadcrumbJsonLd } from '@/lib/seo/structured-data'
 import { absoluteUrl } from '@/lib/config/site';
 
 export const metadata: Metadata = {
-  title: 'About Us — EVM',
-  description: 'EVM is a Made In India consumer electronics brand focused on high-performance power banks, audio, and mobile accessories. Serving 3 Crore+ customers across 625+ cities.',
+  title: { absolute: 'About Us — EVM India' },
+  description:
+    'EVM is a Made In India electronics brand for power banks, audio & mobile accessories, serving 3 Crore+ customers across 625+ Indian cities.',
   alternates: { canonical: absoluteUrl('/about') },
-  openGraph: { title: 'About Us — EVM', url: absoluteUrl('/about'), type: 'website' },
+  openGraph: { title: 'About Us — EVM India', url: absoluteUrl('/about'), type: 'website' },
 };
 
 const ACCENT = 'text-[#b3a291]';

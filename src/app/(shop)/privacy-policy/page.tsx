@@ -6,9 +6,9 @@ import { absoluteUrl, siteMeta } from '@/lib/config/site';
 import { SELLER } from '@/services/tax/gst.config';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — EVM India',
+  title: { absolute: 'Privacy Policy — EVM India' },
   description:
-    'Official Privacy Policy for EVM India (Hundia Infosolutions Pvt Ltd). Learn how we collect, protect, and use your personal data in accordance with the Information Technology Act, 2000.',
+    'Official Privacy Policy for EVM India (Hundia Infosolutions Pvt Ltd). Learn how we protect your personal data under the Indian IT Act, 2000.',
   alternates: { canonical: absoluteUrl('/privacy-policy') },
   openGraph: { title: 'Privacy Policy — EVM India', url: absoluteUrl('/privacy-policy'), type: 'website' },
 };

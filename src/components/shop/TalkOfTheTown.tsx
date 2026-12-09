@@ -120,7 +120,7 @@ function PressLogoItem({ item, isDuplicate = false }: { item: PressItem; isDupli
         {/* eslint-disable-next-line @next/next/no-img-element -- monochrome local press logos in public/press/ */}
         <img
           src={item.logoSrc}
-          alt={isDuplicate ? '' : item.publication}
+          alt={item.publication}
           decoding="async"
           className={`${item.sizeClass} w-auto max-w-none shrink-0 object-contain`}
         />

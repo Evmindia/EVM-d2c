@@ -11,14 +11,14 @@ import { safeListProducts } from '@/services/catalog/catalog.read';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'EVM India — High-Performance Power Banks, Wireless Headphones & Audio Essentials',
+  title: { absolute: 'EVM India — Power Banks, Wireless Headphones & Audio' },
   description:
-    'Official EVM Store: Shop MagSafe power banks, ANC wireless headphones, Type-C earphones & fast chargers. 2-year warranty & free doorstep pickup-drop across 625+ Indian cities.',
+    'Official EVM Store: Shop MagSafe power banks, ANC wireless headphones, Type-C earphones & fast chargers with 2-year warranty across 625+ Indian cities.',
   alternates: { canonical: absoluteUrl('/') },
   openGraph: {
-    title: 'EVM India — Power Banks, Wireless Headphones & Audio Essentials',
+    title: 'EVM India — Power Banks, Wireless Headphones & Audio',
     description:
-      'Official EVM Store: Shop MagSafe power banks, ANC wireless headphones, Type-C earphones & fast chargers. Free doorstep pickup & drop warranty across 625+ Indian cities.',
+      'Official EVM Store: Shop MagSafe power banks, ANC wireless headphones, Type-C earphones & fast chargers with 2-year warranty across 625+ Indian cities.',
     url: absoluteUrl('/'),
     type: 'website',
   },

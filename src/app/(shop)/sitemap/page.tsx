@@ -11,14 +11,14 @@ import { formatInr } from '@/lib/format';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Site Map | EVM India — High-Performance Electronics & Audio',
+  title: { absolute: 'Site Map — EVM India Store Directory' },
   description:
-    'Comprehensive directory of all power banks, wireless headphones, earphones, categories, brand stories, and customer support resources on the official EVM D2C store.',
+    'Explore all EVM power banks, wireless headphones, Type-C earphones, brand stories, and customer support pages on the official EVM D2C store.',
   alternates: { canonical: absoluteUrl('/sitemap') },
   openGraph: {
-    title: 'Site Map — EVM India',
+    title: 'Site Map — EVM India Store Directory',
     description:
-      'Explore all products, power banks, audio gear, and customer support pages on the official EVM D2C store.',
+      'Explore all EVM power banks, wireless headphones, Type-C earphones, brand stories, and customer support pages on the official EVM D2C store.',
     url: absoluteUrl('/sitemap'),
     type: 'website',
   },

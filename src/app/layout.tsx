@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: `${siteMeta.name} — Official Store | High-Performance Power Banks & Audio`,
+    default: `${siteMeta.name} — Official Store | Power Banks & Audio`,
     template: `%s | ${siteMeta.name}`,
   },
   description: siteMeta.description,
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl(),
     siteName: siteMeta.shortName,
-    title: `${siteMeta.name} — Official Store | High-Performance Power Banks & Audio`,
+    title: `${siteMeta.name} — Official Store | Power Banks & Audio`,
     description: siteMeta.description,
     images: [
       {

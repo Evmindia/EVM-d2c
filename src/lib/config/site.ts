@@ -37,7 +37,7 @@ export const siteMeta = {
   shortName: 'EVM Store',
   legalName: 'Hundia Infosolutions Pvt Ltd',
   description:
-    'Official EVM India Store — Buy high-performance MagSafe power banks, hybrid ANC wireless headphones, Type-C earphones and fast GaN chargers. Doorstep pickup & drop warranty across 625+ Indian cities.',
+    'Official EVM India Store: MagSafe power banks, ANC wireless headphones, Type-C earphones & GaN chargers with doorstep pickup & drop warranty across India.',
   tagline: 'Everyday Tech, Elevated.',
   supportEmail: 'support@evmzone.com',
   supportPhone: '1800 102 0432',

@@ -93,7 +93,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
       if (json.data?.success) {
         const meta = [
           json.data.voucherNumber ? `Voucher: ${json.data.voucherNumber}` : null,
-          json.data.masterId ? `MasterID: ${json.data.masterId}` : null,
+          json.data.masterId && json.data.masterId !== '0' ? `MasterID: ${json.data.masterId}` : null,
         ]
           .filter(Boolean)
           .join(', ');

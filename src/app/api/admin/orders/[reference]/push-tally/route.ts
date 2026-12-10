@@ -9,6 +9,7 @@ import { toAdminOrder } from '@/services/admin/admin.dto';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /**
  * POST /api/admin/orders/[reference]/push-tally — Manually push an order to Tally ERP.

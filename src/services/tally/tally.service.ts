@@ -282,11 +282,13 @@ export async function sendOrderToTallyDetailed(
       error: 'Order is not paid yet. Only PAID orders can be synced to Tally.',
     };
   }
+  const cleanRef = order.orderNumber.replace(/[^A-Za-z0-9]/g, '');
+  const allowResend = Boolean(options?.allowNewVoucherOnResend);
+  const timeoutMs = allowResend ? 45000 : 30000;
+  let version = resolveInitialVoucherVersion(order, allowResend);
+  const maxAttempts = allowResend ? 5 : 1;
+  let lastAttemptedVoucher = formatVoucherIds(cleanRef, version).voucherNo;
   try {
-    const cleanRef = order.orderNumber.replace(/[^A-Za-z0-9]/g, '');
-    const allowResend = Boolean(options?.allowNewVoucherOnResend);
-    let version = resolveInitialVoucherVersion(order, allowResend);
-    const maxAttempts = allowResend ? 5 : 1;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -301,6 +303,7 @@ export async function sendOrderToTallyDetailed(
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const { voucherNo, refNo } = formatVoucherIds(cleanRef, version);
+      lastAttemptedVoucher = voucherNo;
       const payload = buildTallySalePayload(order, voucherNo, refNo);
 
       logger.info('tally_sync_initiating', {
@@ -310,29 +313,45 @@ export async function sendOrderToTallyDetailed(
       });
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-      const response = await fetch(TALLY_IMPORT_URL, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      let response: Response;
+      let responseText: string;
+      try {
+        response = await fetch(TALLY_IMPORT_URL, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        responseText = await response.text();
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-      const responseText = await response.text();
       const parsed = parseTallyGatewayResponse(responseText);
+      const data = parsed?.data;
+      const hasImportCounts =
+        data != null && (typeof data.created === 'number' || typeof data.altered === 'number');
+      const noRecordImported =
+        hasImportCounts && (data?.created ?? 0) === 0 && (data?.altered ?? 0) === 0;
 
       const tallyRejected =
-        !response.ok || parsed?.success === false || (parsed?.data?.errors ?? 0) > 0;
+        !response.ok ||
+        parsed?.success === false ||
+        (data?.errors ?? 0) > 0 ||
+        (data?.exceptions ?? 0) > 0 ||
+        noRecordImported;
 
       if (!tallyRejected) {
-        const finalVoucher = parsed?.data?.voucherNumber || voucherNo;
-        const finalMasterId = parsed?.data?.lastMasterId || undefined;
+        const finalVoucher = data?.voucherNumber || voucherNo;
+        const finalMasterId = resolveNonZeroId(data?.lastMasterId, data?.lastVoucherId);
         logger.info('tally_sync_success', {
           orderNumber: order.orderNumber,
           voucherNo: finalVoucher,
           masterId: finalMasterId,
-          response: responseText.slice(0, 200),
+          lastVoucherId: data?.lastVoucherId,
+          lastMasterId: data?.lastMasterId,
+          response: responseText.slice(0, 300),
         });
         await patchOrder(order.id, {
           tallyStatus: 'SENT',
@@ -349,9 +368,12 @@ export async function sendOrderToTallyDetailed(
       }
 
       const detailError =
-        parsed?.data?.error ||
+        data?.error ||
         parsed?.message ||
         parsed?.rawTallyResponse ||
+        (noRecordImported
+          ? `Tally did not create voucher ${voucherNo} (ignored: ${data?.ignored ?? 0}, exceptions: ${data?.exceptions ?? 0}).`
+          : null) ||
         responseText.slice(0, 240) ||
         `HTTP ${response.status}`;
 
@@ -370,7 +392,7 @@ export async function sendOrderToTallyDetailed(
         orderNumber: order.orderNumber,
         voucherNo,
         status: response.status,
-        body: responseText.slice(0, 200),
+        body: responseText.slice(0, 300),
       });
       await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
       return { success: false, status: response.status, error: detailError };
@@ -379,7 +401,12 @@ export async function sendOrderToTallyDetailed(
     await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
     return { success: false, error: 'Failed to assign a unique Tally voucher number.' };
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const isAbort =
+      err instanceof Error && (err.name === 'AbortError' || /aborted/i.test(rawMsg));
+    const errMsg = isAbort
+      ? `Tally gateway timed out after ${timeoutMs / 1000}s while syncing ${lastAttemptedVoucher} (${rawMsg}). Please verify Tally before retrying.`
+      : rawMsg;
     logger.error('tally_sync_error', { orderNumber: order.orderNumber, error: errMsg });
     await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
     return { success: false, error: errMsg };
@@ -390,12 +417,27 @@ interface TallyGatewayResponse {
   success?: boolean;
   message?: string | null;
   data?: {
+    created?: number;
+    altered?: number;
     errors?: number;
+    exceptions?: number;
+    ignored?: number;
     error?: string | null;
     lastMasterId?: string | null;
+    lastVoucherId?: string | null;
     voucherNumber?: string | null;
   } | null;
   rawTallyResponse?: string | null;
+}
+
+function resolveNonZeroId(...candidates: Array<string | null | undefined>): string | undefined {
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+    if (trimmed && trimmed !== '0') {
+      return trimmed;
+    }
+  }
+  return undefined;
 }
 
 function parseTallyGatewayResponse(text: string): TallyGatewayResponse | null {

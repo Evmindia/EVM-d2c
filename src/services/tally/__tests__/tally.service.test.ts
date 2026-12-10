@@ -318,5 +318,77 @@ describe('tally.service', () => {
         }),
       );
     });
+
+    it('falls back to non-zero lastVoucherId when lastMasterId is "0"', async () => {
+      global.fetch = vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              created: 1,
+              altered: 0,
+              errors: 0,
+              lastMasterId: '0',
+              lastVoucherId: '880225',
+              voucherNumber: 'SOEVM20260001-V2',
+            },
+          }),
+          { status: 200 },
+        );
+      }) as any;
+
+      const res = await sendOrderToTallyDetailed(
+        { ...baseOrder, tallySyncedAt: '2026-12-10T12:38:57.142Z' },
+        { allowNewVoucherOnResend: true },
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.masterId).toBe('880225');
+      expect(patchOrderMock).toHaveBeenCalledWith(
+        'ord_123',
+        expect.objectContaining({
+          tallyStatus: 'SENT',
+          tallyVoucherNumber: 'SOEVM20260001-V2',
+          tallyMasterId: '880225',
+        }),
+      );
+    });
+
+    it('fails instead of returning MasterID 0 when Tally creates 0 and ignores the voucher', async () => {
+      global.fetch = vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              created: 0,
+              altered: 0,
+              ignored: 1,
+              errors: 0,
+              exceptions: 0,
+              lastMasterId: '0',
+              lastVoucherId: '0',
+            },
+          }),
+          { status: 200 },
+        );
+      }) as any;
+
+      const res = await sendOrderToTallyDetailed(baseOrder);
+      expect(res.success).toBe(false);
+      expect(res.error).toContain('did not create voucher');
+    });
+
+    it('formats a clear timeout error when fetch aborts', async () => {
+      global.fetch = vi.fn(async () => {
+        const err = new Error('This operation was aborted');
+        err.name = 'AbortError';
+        throw err;
+      }) as any;
+
+      const res = await sendOrderToTallyDetailed(baseOrder, { allowNewVoucherOnResend: true });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain('timed out after 45s');
+      expect(res.error).toContain('SOEVM20260001-V');
+    });
   });
 });

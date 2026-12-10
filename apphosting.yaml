@@ -124,3 +124,87 @@ env:
     value: "Your OTP is {#var#} for login. - Hundia Infosolutions (EVM)"
     availability:
       - RUNTIME
+  - variable: TALLY_API_KEY
+    secret: TALLY_API_KEY
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_BASE_URL
+    value: https://app.eshipz.com
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_EMAIL
+    value: prashant@hundiainfosolutions.com
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_PASSWORD
+    secret: ESHIPZ_PASSWORD
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_API_KEY
+    secret: ESHIPZ_API_KEY
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_USE_V2_LOGIN
+    value: "false"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_USE_RULE_BASED
+    value: "false"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_CARRIER_SLUG
+    value: bluedart
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_VENDOR_ID
+    value: "1445236762"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SERVICE_TYPE
+    value: Ground
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_NAME
+    value: Hundia Infosolutions
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_COMPANY
+    value: Paramount LOGITRADE
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_STREET1
+    value: A 8 gala no 5 to 8
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_STREET2
+    value: Lonad village
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_CITY
+    value: Bhiwandi
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_STATE
+    value: MH
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_PINCODE
+    value: "421302"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_COUNTRY
+    value: "IN"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_PHONE
+    value: "8655457098"
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_SHIP_FROM_EMAIL
+    value: dispatch@hundiainfosolutions.com
+    availability:
+      - RUNTIME
+  - variable: ESHIPZ_FALLBACK_WEIGHT_KG
+    value: "0.5"
+    availability:
+      - RUNTIME

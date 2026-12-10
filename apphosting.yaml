@@ -9,8 +9,12 @@ runConfig:
   concurrency: 80
 
 env:
+  - variable: APP_ENV
+    value: production
+    availability:
+      - RUNTIME
   - variable: NEXT_PUBLIC_SITE_URL
-    value: https://evm-storefront--evm-d2c-dev.asia-southeast1.hosted.app
+    value: https://shop.evmzone.com
     availability:
       - BUILD
       - RUNTIME
@@ -61,23 +65,31 @@ env:
     availability:
       - RUNTIME
   - variable: HDFC_SMARTGATEWAY_API_KEY
-    value: DB9C624D3674B99A378D585030A6E5
+    secret: HDFC_SMARTGATEWAY_API_KEY
     availability:
       - RUNTIME
   - variable: HDFC_SMARTGATEWAY_MERCHANT_ID
-    value: SG6357
+    value: "87235"
     availability:
       - RUNTIME
   - variable: HDFC_SMARTGATEWAY_RESPONSE_KEY
-    value: AAB936313F54EADABAB8221418D367
+    secret: HDFC_SMARTGATEWAY_RESPONSE_KEY
     availability:
       - RUNTIME
   - variable: HDFC_SMARTGATEWAY_PAYMENT_PAGE_CLIENT_ID
-    value: hdfcmaster
+    value: "87235"
     availability:
       - RUNTIME
   - variable: HDFC_SMARTGATEWAY_BASE_URL
-    value: https://smartgateway.hdfcuat.bank.in
+    value: https://smartgateway.hdfc.bank.in
+    availability:
+      - RUNTIME
+  - variable: HDFC_SMARTGATEWAY_WEBHOOK_USERNAME
+    secret: HDFC_SMARTGATEWAY_WEBHOOK_USERNAME
+    availability:
+      - RUNTIME
+  - variable: HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD
+    secret: HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD
     availability:
       - RUNTIME
   - variable: KAPSYSTEM_BASE_URL

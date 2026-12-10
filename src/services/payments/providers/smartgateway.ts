@@ -23,6 +23,8 @@ interface SmartGatewayCreds {
   responseKey: string;
   clientId: string;
   baseUrl: string;
+  webhookUsername: string;
+  webhookPassword: string;
 }
 
 function creds(): SmartGatewayCreds {
@@ -32,13 +34,23 @@ function creds(): SmartGatewayCreds {
   const responseKey = env.HDFC_SMARTGATEWAY_RESPONSE_KEY || env.PAYMENT_WEBHOOK_SECRET;
   const clientId = env.HDFC_SMARTGATEWAY_PAYMENT_PAGE_CLIENT_ID || 'hdfcmaster';
   const baseUrl = env.HDFC_SMARTGATEWAY_BASE_URL || 'https://smartgateway.hdfcuat.bank.in';
+  const webhookUsername = env.HDFC_SMARTGATEWAY_WEBHOOK_USERNAME || '';
+  const webhookPassword = env.HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD || '';
 
   if (!apiKey || !merchantId) {
     throw new AppError('configuration_pending', {
       internal: 'HDFC SmartGateway credentials not configured (API key or Merchant ID missing)',
     });
   }
-  return { apiKey, merchantId, responseKey, clientId, baseUrl: baseUrl.replace(/\/+$/, '') };
+  return {
+    apiKey,
+    merchantId,
+    responseKey,
+    clientId,
+    baseUrl: baseUrl.replace(/\/+$/, ''),
+    webhookUsername,
+    webhookPassword,
+  };
 }
 
 function authHeader(apiKey: string): string {
@@ -269,6 +281,25 @@ export class SmartGatewayProvider implements PaymentProvider {
       };
     }
 
+    // Enforce HTTP Basic Auth when webhook credentials are configured
+    if (config.webhookUsername || config.webhookPassword) {
+      const auth = headers['authorization'] || '';
+      const expectedToken = Buffer.from(
+        `${config.webhookUsername}:${config.webhookPassword}`,
+        'utf8',
+      ).toString('base64');
+      const token = auth.toLowerCase().startsWith('basic ') ? auth.slice(6).trim() : '';
+      if (!token || !safeHexEqual(token, expectedToken)) {
+        logger.warn('smartgateway_webhook_basic_auth_invalid', {});
+        return {
+          valid: false,
+          eventId: '',
+          eventType: '',
+          status: 'FAILED',
+        };
+      }
+    }
+
     // Header signature verification if provided
     const signatureHeader =
       headers['x-signature'] || headers['x-juspay-signature'] || headers['signature'];
@@ -285,7 +316,13 @@ export class SmartGatewayProvider implements PaymentProvider {
           };
         }
       } catch {
-        // Continue if verification fails
+        logger.warn('smartgateway_webhook_signature_invalid', {});
+        return {
+          valid: false,
+          eventId: '',
+          eventType: '',
+          status: 'FAILED',
+        };
       }
     }
 

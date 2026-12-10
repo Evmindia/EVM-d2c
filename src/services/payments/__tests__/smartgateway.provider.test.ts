@@ -1,18 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const mockEnv = {
+  PAYMENT_PROVIDER: 'smartgateway',
+  HDFC_SMARTGATEWAY_API_KEY: 'test_api_key',
+  HDFC_SMARTGATEWAY_MERCHANT_ID: 'SG_TEST_MID',
+  HDFC_SMARTGATEWAY_RESPONSE_KEY: 'test_response_key',
+  HDFC_SMARTGATEWAY_PAYMENT_PAGE_CLIENT_ID: 'hdfcmaster',
+  HDFC_SMARTGATEWAY_BASE_URL: 'https://smartgateway.hdfcuat.bank.in',
+  HDFC_SMARTGATEWAY_WEBHOOK_USERNAME: '',
+  HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD: '',
+  PAYMENT_KEY_ID: '',
+  PAYMENT_KEY_SECRET: '',
+  PAYMENT_WEBHOOK_SECRET: '',
+};
+
 // Mock server env so the adapter has test credentials.
 vi.mock('@/lib/config/server-env', () => ({
-  serverEnv: () => ({
-    PAYMENT_PROVIDER: 'smartgateway',
-    HDFC_SMARTGATEWAY_API_KEY: 'test_api_key',
-    HDFC_SMARTGATEWAY_MERCHANT_ID: 'SG_TEST_MID',
-    HDFC_SMARTGATEWAY_RESPONSE_KEY: 'test_response_key',
-    HDFC_SMARTGATEWAY_PAYMENT_PAGE_CLIENT_ID: 'hdfcmaster',
-    HDFC_SMARTGATEWAY_BASE_URL: 'https://smartgateway.hdfcuat.bank.in',
-    PAYMENT_KEY_ID: '',
-    PAYMENT_KEY_SECRET: '',
-    PAYMENT_WEBHOOK_SECRET: '',
-  }),
+  serverEnv: () => mockEnv,
 }));
 
 import { SmartGatewayProvider, mapSmartGatewayStatus } from '@/services/payments/providers/smartgateway';
@@ -114,5 +118,36 @@ describe('SmartGateway verifyWebhook', () => {
     expect(result.status).toBe('CAPTURED');
     expect(result.eventType).toBe('payment.captured');
     expect(result.amount).toBe(149900);
+  });
+
+  it('enforces HTTP Basic Auth on webhooks when configured', async () => {
+    mockEnv.HDFC_SMARTGATEWAY_WEBHOOK_USERNAME = 'evm_wh';
+    mockEnv.HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD = 'super_secret_pw';
+    try {
+      const rawBody = JSON.stringify({
+        event_name: 'ORDER_SUCCEEDED',
+        order_id: 'EVM-TEST1234',
+        status: 'CHARGED',
+        amount: 1499.0,
+        currency: 'INR',
+      });
+
+      const noAuth = await provider.verifyWebhook(rawBody, {});
+      expect(noAuth.valid).toBe(false);
+
+      const badAuth = await provider.verifyWebhook(rawBody, {
+        authorization: 'Basic ' + Buffer.from('evm_wh:wrong').toString('base64'),
+      });
+      expect(badAuth.valid).toBe(false);
+
+      const okAuth = await provider.verifyWebhook(rawBody, {
+        authorization: 'Basic ' + Buffer.from('evm_wh:super_secret_pw').toString('base64'),
+      });
+      expect(okAuth.valid).toBe(true);
+      expect(okAuth.status).toBe('CAPTURED');
+    } finally {
+      mockEnv.HDFC_SMARTGATEWAY_WEBHOOK_USERNAME = '';
+      mockEnv.HDFC_SMARTGATEWAY_WEBHOOK_PASSWORD = '';
+    }
   });
 });

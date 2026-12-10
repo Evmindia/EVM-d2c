@@ -77,7 +77,13 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
       });
       const json = (await res.json()) as {
         ok: boolean;
-        data?: { success: boolean; error?: string | null; order?: AdminOrder };
+        data?: {
+          success: boolean;
+          error?: string | null;
+          voucherNumber?: string | null;
+          masterId?: string | null;
+          order?: AdminOrder;
+        };
         error?: { message: string };
       };
       if (!res.ok || !json.ok) throw new Error(json.error?.message ?? 'Tally export failed.');
@@ -85,7 +91,17 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
         setOrder(json.data.order);
       }
       if (json.data?.success) {
-        setTallyMessage('Successfully exported Sales Order to Tally!');
+        const meta = [
+          json.data.voucherNumber ? `Voucher: ${json.data.voucherNumber}` : null,
+          json.data.masterId ? `MasterID: ${json.data.masterId}` : null,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        setTallyMessage(
+          meta
+            ? `Successfully exported Sales Order to Tally! (${meta})`
+            : 'Successfully exported Sales Order to Tally!',
+        );
       } else {
         setTallyMessage(
           json.data?.error

@@ -203,7 +203,7 @@ export function ThermalShippingLabel({ order }: ThermalShippingLabelProps) {
         <div>Square Industrial Park, Tungarreshwar Phata, Sativali, Vasai (E), Palghar, MH - 401208</div>
         <div className="flex justify-between mt-0.5">
           <span>GSTIN: <strong>{SELLER.gstin}</strong></span>
-          <span>Support: <strong>care@evmzone.com</strong></span>
+          <span>Support: <strong>support@evmzone.com</strong></span>
         </div>
       </div>
 

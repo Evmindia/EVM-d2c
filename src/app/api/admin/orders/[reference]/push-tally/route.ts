@@ -24,12 +24,14 @@ export const POST = route(
     const order = await getByOrderNumber(ref);
     if (!order) throw new AppError('not_found');
 
-    const result = await sendOrderToTallyDetailed(order);
+    const result = await sendOrderToTallyDetailed(order, { allowNewVoucherOnResend: true });
     const updated = await getByOrderNumber(ref);
 
     return ok({
       success: result.success,
       error: result.error ?? null,
+      voucherNumber: result.voucherNumber ?? null,
+      masterId: result.masterId ?? null,
       order: updated ? toAdminOrder(updated) : null,
     });
   },

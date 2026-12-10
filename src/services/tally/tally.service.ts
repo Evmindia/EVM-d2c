@@ -51,195 +51,247 @@ export interface TallySyncResult {
   success: boolean;
   error?: string;
   status?: number;
+  voucherNumber?: string;
+  masterId?: string;
 }
 
-export async function sendOrderToTallyDetailed(order: Order): Promise<TallySyncResult> {
-  try {
-    const formattedDate = formatDateDdMmYyyy(order.createdAt);
-    const voucherNo = `SO${order.orderNumber.replace(/[^A-Za-z0-9]/g, '')}-V`;
-    const refNo = `SO${order.orderNumber.replace(/[^A-Za-z0-9]/g, '')}`;
+export interface TallySyncOptions {
+  /** When true (manual admin resend), generate a new voucher version so Tally assigns a new MasterID. */
+  allowNewVoucherOnResend?: boolean;
+}
 
-    const customerStateName = order.shippingAddress?.state || order.billingAddress?.state || 'Maharashtra';
-    const customerStateCode = resolveStateCode(customerStateName) ?? '27';
-    // Interstate: whole of India excluding Maharashtra
-    const isInterState = customerStateCode !== SELLER.stateCode;
+const PAID_ORDER_STATUSES = new Set([
+  'PAID',
+  'PROCESSING',
+  'PACKED',
+  'SHIPPED',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+]);
 
-    // Party Ledgers (Sundry Debtors created in Tally for D2C)
-    const partyLedger = isInterState ? 'D2C Interstate Sales' : 'D2C Local Sales';
-    // Sales Ledgers in Tally Accounting
-    const salesLedger = isInterState ? 'Sales (interstate)' : 'Local Sales';
+export function isOrderPaidForTally(order: Order): boolean {
+  return order.payment?.status === 'CAPTURED' || PAID_ORDER_STATUSES.has(order.orderStatus);
+}
 
-    const totalRupees = Number((order.total / 100).toFixed(2));
-    const subtotalRupees = Number((order.subtotal / 100).toFixed(2));
+function resolveInitialVoucherVersion(order: Order, allowNewVoucherOnResend: boolean): number {
+  if (!allowNewVoucherOnResend) return 1;
+  const match = order.tallyVoucherNumber?.match(/-V(\d+)$/);
+  if (match) return Number(match[1]) + 1;
+  if (order.tallySyncedAt) return 2;
+  return 1;
+}
 
-    const taxBreakdown = order.tax.breakdown;
-    const cgstRupees = taxBreakdown
-      ? Number((taxBreakdown.cgst / 100).toFixed(2))
-      : Number((order.tax.amount ? order.tax.amount / 200 : 0).toFixed(2));
-    const sgstRupees = taxBreakdown
-      ? Number((taxBreakdown.sgst / 100).toFixed(2))
-      : Number((order.tax.amount ? order.tax.amount / 200 : 0).toFixed(2));
-    const igstRupees = taxBreakdown
-      ? Number((taxBreakdown.igst / 100).toFixed(2))
-      : Number(((order.tax.amount ?? 0) / 100).toFixed(2));
+function formatVoucherIds(cleanOrderRef: string, version: number): { voucherNo: string; refNo: string } {
+  if (version <= 1) {
+    return {
+      voucherNo: `SO${cleanOrderRef}-V`,
+      refNo: `SO${cleanOrderRef}`,
+    };
+  }
+  return {
+    voucherNo: `SO${cleanOrderRef}-V${version}`,
+    refNo: `SO${cleanOrderRef}-V${version}`,
+  };
+}
 
-    const totalCalculatedTax = isInterState ? igstRupees : cgstRupees + sgstRupees;
-    const roundOff = Number((totalRupees - (subtotalRupees + totalCalculatedTax)).toFixed(2));
+function buildTallySalePayload(order: Order, voucherNo: string, refNo: string) {
+  const formattedDate = formatDateDdMmYyyy(order.createdAt);
+  const customerStateName = order.shippingAddress?.state || order.billingAddress?.state || 'Maharashtra';
+  const customerStateCode = resolveStateCode(customerStateName) ?? '27';
+  // Interstate: whole of India excluding Maharashtra
+  const isInterState = customerStateCode !== SELLER.stateCode;
 
-    const totalQty = order.items.reduce((sum, it) => sum + (it.quantity || 1), 0);
+  // Party Ledgers (Sundry Debtors created in Tally for D2C)
+  const partyLedger = isInterState ? 'D2C Interstate Sales' : 'D2C Local Sales';
+  // Sales Ledgers in Tally Accounting
+  const salesLedger = isInterState ? 'Sales (interstate)' : 'Local Sales';
 
-    const itemDetails = order.items.map((it) => {
-      const qty = typeof it.quantity === 'number' && it.quantity > 0 ? it.quantity : 1;
-      const rate = Number((it.unitPrice / 100).toFixed(2));
-      const amount = Number((it.lineSubtotal / 100).toFixed(2));
-      return {
-        ItemName: getTallyItemName(it.sku, it.productTitleSnapshot),
-        GodownName: 'VASAI BRANCH',
-        Unit: 'PCS',
-        RateUnit: 'PCS',
-        BilledUnit: 'PCS',
-        ActualUnit: 'PCS',
-        Quantity: qty,
-        Qty: qty,
-        BilledQty: qty,
-        ActualQty: qty,
-        BilledQuantity: qty,
-        ActualQuantity: qty,
-        Rate: rate,
-        Discount: 0,
-        Amount: amount,
-        TaxPercent: 18.0,
-      };
-    });
+  const totalRupees = Number((order.total / 100).toFixed(2));
+  const subtotalRupees = Number((order.subtotal / 100).toFixed(2));
 
-    const ledgerDetails: Array<{
-      LedgerName: string;
-      Amount: number;
-      BillAllocations: Array<{ Name: string; BillType: string; Amount: number }>;
-    }> = [
-      {
-        LedgerName: partyLedger,
-        Amount: -totalRupees,
-        BillAllocations: [
-          {
-            Name: voucherNo,
-            BillType: 'Agst Ref',
-            Amount: totalRupees,
-          },
-        ],
-      },
-    ];
+  const taxBreakdown = order.tax.breakdown;
+  const cgstRupees = taxBreakdown
+    ? Number((taxBreakdown.cgst / 100).toFixed(2))
+    : Number((order.tax.amount ? order.tax.amount / 200 : 0).toFixed(2));
+  const sgstRupees = taxBreakdown
+    ? Number((taxBreakdown.sgst / 100).toFixed(2))
+    : Number((order.tax.amount ? order.tax.amount / 200 : 0).toFixed(2));
+  const igstRupees = taxBreakdown
+    ? Number((taxBreakdown.igst / 100).toFixed(2))
+    : Number(((order.tax.amount ?? 0) / 100).toFixed(2));
 
-    if (isInterState) {
-      ledgerDetails.push({
-        LedgerName: 'IGST OUTPUT',
-        Amount: igstRupees,
-        BillAllocations: [],
-      });
-    } else {
-      ledgerDetails.push(
+  const totalCalculatedTax = isInterState ? igstRupees : cgstRupees + sgstRupees;
+  const roundOff = Number((totalRupees - (subtotalRupees + totalCalculatedTax)).toFixed(2));
+
+  const totalQty = order.items.reduce((sum, it) => sum + (it.quantity || 1), 0);
+
+  const itemDetails = order.items.map((it) => {
+    const qty = typeof it.quantity === 'number' && it.quantity > 0 ? it.quantity : 1;
+    const rate = Number((it.unitPrice / 100).toFixed(2));
+    const amount = Number((it.lineSubtotal / 100).toFixed(2));
+    return {
+      ItemName: getTallyItemName(it.sku, it.productTitleSnapshot),
+      GodownName: 'VASAI BRANCH',
+      Unit: 'PCS',
+      RateUnit: 'PCS',
+      BilledUnit: 'PCS',
+      ActualUnit: 'PCS',
+      Quantity: qty,
+      Qty: qty,
+      BilledQty: qty,
+      ActualQty: qty,
+      BilledQuantity: qty,
+      ActualQuantity: qty,
+      Rate: rate,
+      Discount: 0,
+      Amount: amount,
+      TaxPercent: 18.0,
+    };
+  });
+
+  const ledgerDetails: Array<{
+    LedgerName: string;
+    Amount: number;
+    BillAllocations: Array<{ Name: string; BillType: string; Amount: number }>;
+  }> = [
+    {
+      LedgerName: partyLedger,
+      Amount: -totalRupees,
+      BillAllocations: [
         {
-          LedgerName: 'CGST OUTPUT',
-          Amount: cgstRupees,
-          BillAllocations: [],
-        },
-        {
-          LedgerName: 'SGST OUTPUT',
-          Amount: sgstRupees,
-          BillAllocations: [],
-        },
-      );
-    }
-
-    if (roundOff !== 0) {
-      ledgerDetails.push({
-        LedgerName: 'Round Off',
-        Amount: roundOff,
-        BillAllocations: [],
-      });
-    }
-
-    const customerName = order.customerName || 'D2C Customer';
-    const customerPhone = order.customerPhone || '';
-    const customerContact = customerPhone ? `${customerName} (${customerPhone})` : customerName;
-    const paymentSummary =
-      order.payment?.status === 'CAPTURED'
-        ? `Prepaid (${order.payment.provider || 'Online'}${order.payment.providerPaymentId ? ` ${order.payment.providerPaymentId}` : ''})`
-        : 'Payment Pending';
-
-    const payload = {
-      Sale: [
-        {
-          VoucherNumber: voucherNo,
-          VoucherDate: formattedDate,
-          RefNo: refNo,
-          RefDate: formattedDate,
-          VoucherType: 'Sales (Vasai)',
-          Narration: `${customerContact} - Order ${order.orderNumber} - ${paymentSummary}`,
-          BuyerName: customerName,
-          BuyerAddressType: 'Primary',
-          BuyerAdd_1: order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1 || '',
-          BuyerAdd_2: order.billingAddress?.addressLine2 || order.shippingAddress?.addressLine2 || '',
-          BuyerAdd_3: `${order.billingAddress?.city || order.shippingAddress?.city || ''}, ${customerStateName}, ${order.billingAddress?.postalCode || order.shippingAddress?.postalCode || ''}`,
-          BuyerAdd_4: customerPhone ? `Mob: ${customerPhone}` : '',
-          BuyerCountry: 'India',
-          BuyerState: customerStateName,
-          BuyerPincode: order.billingAddress?.postalCode || order.shippingAddress?.postalCode || '',
-          BuyerGSTNo: '',
-          BuyerGSTRegistrationType: 'Consumer',
-          ConsigneeName: customerName,
-          ConsigneeMailingName: customerName,
-          ConsigneeAddressType: 'Primary',
-          ConsigneeAdd_1: order.shippingAddress?.addressLine1 || '',
-          ConsigneeAdd_2: order.shippingAddress?.addressLine2 || '',
-          ConsigneeAdd_3: `${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
-          ConsigneeAdd_4: customerPhone ? `Mob: ${customerPhone}` : '',
-          ConsigneeCountry: 'India',
-          ConsigneeState: customerStateName,
-          ConsigneePincode: order.shippingAddress?.postalCode || '',
-          ConsigneeGSTNo: '',
-          DispatchFromName: 'HUNDIA INFOSOLUTIONS PVT LTD',
-          DispatchFromAddressType: 'VASAI NEW',
-          DispatchFromAddress_1: 'GALA NO .2, 102, 202, 302, INDUSTRIAL BLDG.,',
-          DispatchFromAddress_2: 'SQUARE INDUSTRIAL PARK,TUNGARESHWAR PHATA, SATIVALI,',
-          DispatchFromAddress_3: 'N.H - 8,VASAI ( E),PALGHAR - 401208',
-          DispatchFromAddress_4: '',
-          DispatchFromStateName: 'Maharashtra',
-          DispatchFromPinCode: '401208',
-          DispatchFromGSTIN: SELLER.gstin,
-          SalesLedger: salesLedger,
-          TotalAmount: totalRupees,
-          CompanyGSTIN: SELLER.gstin,
-          CompanyState: 'Maharashtra',
-          IsInterState: isInterState,
-          ItemDetails: itemDetails,
-          LedgerDetails: ledgerDetails,
-          PartyLedgerName: partyLedger,
-          PartyAddress: `${order.shippingAddress?.addressLine1 || ''}, ${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
-          PartyContactDetails: customerPhone,
-          ReferenceNumber: order.orderNumber,
-          OrderNo: order.orderNumber,
-          OrderDate: formattedDate,
-          BuyerOrderNo: order.orderNumber,
-          BuyerOrderDate: formattedDate,
-          PONumber: order.orderNumber,
-          PODate: formattedDate,
-          TotalQty: totalQty,
-          TotalQuantity: totalQty,
+          Name: voucherNo,
+          BillType: 'Agst Ref',
+          Amount: totalRupees,
         },
       ],
+    },
+  ];
+
+  if (isInterState) {
+    ledgerDetails.push({
+      LedgerName: 'IGST OUTPUT',
+      Amount: igstRupees,
+      BillAllocations: [],
+    });
+  } else {
+    ledgerDetails.push(
+      {
+        LedgerName: 'CGST OUTPUT',
+        Amount: cgstRupees,
+        BillAllocations: [],
+      },
+      {
+        LedgerName: 'SGST OUTPUT',
+        Amount: sgstRupees,
+        BillAllocations: [],
+      },
+    );
+  }
+
+  if (roundOff !== 0) {
+    ledgerDetails.push({
+      LedgerName: 'Round Off',
+      Amount: roundOff,
+      BillAllocations: [],
+    });
+  }
+
+  const customerName = order.customerName || 'D2C Customer';
+  const customerPhone = order.customerPhone || '';
+  const customerContact = customerPhone ? `${customerName} (${customerPhone})` : customerName;
+  const providerSuffix = order.payment?.provider
+    ? ` - ${order.payment.provider}${order.payment.providerPaymentId ? ` ${order.payment.providerPaymentId}` : ''}`
+    : '';
+
+  return {
+    Sale: [
+      {
+        VoucherNumber: voucherNo,
+        VoucherDate: formattedDate,
+        RefNo: refNo,
+        RefDate: formattedDate,
+        VoucherType: 'Sales (Vasai)',
+        Narration: `PAID - ${customerContact} - Order ${order.orderNumber}${providerSuffix}`,
+        BuyerName: customerName,
+        BuyerAddressType: 'Primary',
+        BuyerAdd_1: order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1 || '',
+        BuyerAdd_2: order.billingAddress?.addressLine2 || order.shippingAddress?.addressLine2 || '',
+        BuyerAdd_3: `${order.billingAddress?.city || order.shippingAddress?.city || ''}, ${customerStateName}, ${order.billingAddress?.postalCode || order.shippingAddress?.postalCode || ''}`,
+        BuyerAdd_4: customerPhone ? `Mob: ${customerPhone}` : '',
+        BuyerCountry: 'India',
+        BuyerState: customerStateName,
+        BuyerPincode: order.billingAddress?.postalCode || order.shippingAddress?.postalCode || '',
+        BuyerGSTNo: '',
+        BuyerGSTRegistrationType: 'Consumer',
+        ConsigneeName: customerName,
+        ConsigneeMailingName: customerName,
+        ConsigneeAddressType: 'Primary',
+        ConsigneeAdd_1: order.shippingAddress?.addressLine1 || '',
+        ConsigneeAdd_2: order.shippingAddress?.addressLine2 || '',
+        ConsigneeAdd_3: `${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
+        ConsigneeAdd_4: customerPhone ? `Mob: ${customerPhone}` : '',
+        ConsigneeCountry: 'India',
+        ConsigneeState: customerStateName,
+        ConsigneePincode: order.shippingAddress?.postalCode || '',
+        ConsigneeGSTNo: '',
+        DispatchFromName: 'HUNDIA INFOSOLUTIONS PVT LTD',
+        DispatchFromAddressType: 'VASAI NEW',
+        DispatchFromAddress_1: 'GALA NO .2, 102, 202, 302, INDUSTRIAL BLDG.,',
+        DispatchFromAddress_2: 'SQUARE INDUSTRIAL PARK,TUNGARESHWAR PHATA, SATIVALI,',
+        DispatchFromAddress_3: 'N.H - 8,VASAI ( E),PALGHAR - 401208',
+        DispatchFromAddress_4: '',
+        DispatchFromStateName: 'Maharashtra',
+        DispatchFromPinCode: '401208',
+        DispatchFromGSTIN: SELLER.gstin,
+        SalesLedger: salesLedger,
+        TotalAmount: totalRupees,
+        CompanyGSTIN: SELLER.gstin,
+        CompanyState: 'Maharashtra',
+        IsInterState: isInterState,
+        ItemDetails: itemDetails,
+        LedgerDetails: ledgerDetails,
+        PartyLedgerName: partyLedger,
+        PartyAddress: `${order.shippingAddress?.addressLine1 || ''}, ${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
+        PartyContactDetails: customerPhone,
+        ReferenceNumber: order.orderNumber,
+        OrderNo: order.orderNumber,
+        OrderDate: formattedDate,
+        BuyerOrderNo: order.orderNumber,
+        BuyerOrderDate: formattedDate,
+        PONumber: order.orderNumber,
+        PODate: formattedDate,
+        TotalQty: totalQty,
+        TotalQuantity: totalQty,
+      },
+    ],
+  };
+}
+
+export async function sendOrderToTallyDetailed(
+  order: Order,
+  options?: TallySyncOptions,
+): Promise<TallySyncResult> {
+  if (!isOrderPaidForTally(order)) {
+    logger.info('tally_sync_skipped_unpaid', {
+      orderNumber: order.orderNumber,
+      orderStatus: order.orderStatus,
+      paymentStatus: order.payment?.status,
+    });
+    return {
+      success: false,
+      error: 'Order is not paid yet. Only PAID orders can be synced to Tally.',
     };
-
-    logger.info('tally_sync_initiating', { orderNumber: order.orderNumber, url: TALLY_IMPORT_URL });
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+  }
+  try {
+    const cleanRef = order.orderNumber.replace(/[^A-Za-z0-9]/g, '');
+    const allowResend = Boolean(options?.allowNewVoucherOnResend);
+    let version = resolveInitialVoucherVersion(order, allowResend);
+    const maxAttempts = allowResend ? 5 : 1;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     };
-
     const apiKey = process.env.TALLY_API_KEY;
     if (apiKey) {
       headers['x-api-key'] = apiKey;
@@ -247,41 +299,85 @@ export async function sendOrderToTallyDetailed(order: Order): Promise<TallySyncR
       headers['Authorization'] = apiKey.startsWith('Bearer ') ? apiKey : `Bearer ${apiKey}`;
     }
 
-    const response = await fetch(TALLY_IMPORT_URL, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const { voucherNo, refNo } = formatVoucherIds(cleanRef, version);
+      const payload = buildTallySalePayload(order, voucherNo, refNo);
 
-    clearTimeout(timeoutId);
+      logger.info('tally_sync_initiating', {
+        orderNumber: order.orderNumber,
+        voucherNo,
+        url: TALLY_IMPORT_URL,
+      });
 
-    const responseText = await response.text();
-    const parsed = parseTallyGatewayResponse(responseText);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const response = await fetch(TALLY_IMPORT_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
 
-    const tallyRejected =
-      !response.ok || parsed?.success === false || (parsed?.data?.errors ?? 0) > 0;
+      const responseText = await response.text();
+      const parsed = parseTallyGatewayResponse(responseText);
 
-    if (!tallyRejected) {
-      logger.info('tally_sync_success', { orderNumber: order.orderNumber, response: responseText.slice(0, 200) });
-      await patchOrder(order.id, { tallyStatus: 'SENT', tallySyncedAt: new Date().toISOString() }).catch(() => {});
-      return { success: true, status: response.status };
+      const tallyRejected =
+        !response.ok || parsed?.success === false || (parsed?.data?.errors ?? 0) > 0;
+
+      if (!tallyRejected) {
+        const finalVoucher = parsed?.data?.voucherNumber || voucherNo;
+        const finalMasterId = parsed?.data?.lastMasterId || undefined;
+        logger.info('tally_sync_success', {
+          orderNumber: order.orderNumber,
+          voucherNo: finalVoucher,
+          masterId: finalMasterId,
+          response: responseText.slice(0, 200),
+        });
+        await patchOrder(order.id, {
+          tallyStatus: 'SENT',
+          tallySyncedAt: new Date().toISOString(),
+          tallyVoucherNumber: finalVoucher,
+          ...(finalMasterId ? { tallyMasterId: finalMasterId } : {}),
+        }).catch(() => {});
+        return {
+          success: true,
+          status: response.status,
+          voucherNumber: finalVoucher,
+          masterId: finalMasterId,
+        };
+      }
+
+      const detailError =
+        parsed?.data?.error ||
+        parsed?.message ||
+        parsed?.rawTallyResponse ||
+        responseText.slice(0, 240) ||
+        `HTTP ${response.status}`;
+
+      const isDuplicate = /already exists/i.test(detailError);
+      if (allowResend && isDuplicate && attempt + 1 < maxAttempts) {
+        logger.info('tally_sync_duplicate_retry', {
+          orderNumber: order.orderNumber,
+          voucherNo,
+          nextVersion: version + 1,
+        });
+        version += 1;
+        continue;
+      }
+
+      logger.error('tally_sync_failed', {
+        orderNumber: order.orderNumber,
+        voucherNo,
+        status: response.status,
+        body: responseText.slice(0, 200),
+      });
+      await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
+      return { success: false, status: response.status, error: detailError };
     }
 
-    const detailError =
-      parsed?.data?.error ||
-      parsed?.message ||
-      parsed?.rawTallyResponse ||
-      responseText.slice(0, 240) ||
-      `HTTP ${response.status}`;
-
-    logger.error('tally_sync_failed', {
-      orderNumber: order.orderNumber,
-      status: response.status,
-      body: responseText.slice(0, 200),
-    });
     await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
-    return { success: false, status: response.status, error: detailError };
+    return { success: false, error: 'Failed to assign a unique Tally voucher number.' };
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     logger.error('tally_sync_error', { orderNumber: order.orderNumber, error: errMsg });
@@ -293,7 +389,12 @@ export async function sendOrderToTallyDetailed(order: Order): Promise<TallySyncR
 interface TallyGatewayResponse {
   success?: boolean;
   message?: string | null;
-  data?: { errors?: number; error?: string | null } | null;
+  data?: {
+    errors?: number;
+    error?: string | null;
+    lastMasterId?: string | null;
+    voucherNumber?: string | null;
+  } | null;
   rawTallyResponse?: string | null;
 }
 

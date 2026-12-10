@@ -285,7 +285,7 @@ export function PrintableInvoice({ order }: PrintableInvoiceProps) {
       {/* 5. Signatory Footer */}
       <div className="flex justify-between items-end pt-8 text-xs text-gray-700">
         <div>
-          <p>Customer Support: <strong>care@evmzone.com</strong></p>
+          <p>Customer Support: <strong>support@evmzone.com</strong></p>
           <p>Toll Free Helpdesk: <strong>1800 120 4464</strong></p>
         </div>
         <div className="text-center">

@@ -120,7 +120,13 @@ import { sendOrderToTally } from '@/services/tally/tally.service';
  */
 async function onPaymentCaptured(order: Order): Promise<void> {
   logger.info('payment_captured_hook', { orderReference: order.orderNumber });
-  sendOrderToTally(order).catch((err) => {
+  const freshOrder = (await getOrderById(order.id).catch(() => null)) ?? {
+    ...order,
+    orderStatus: 'PAID' as const,
+    payment: { ...order.payment, status: 'CAPTURED' as const },
+  };
+  if (freshOrder.tallyStatus === 'SENT') return;
+  sendOrderToTally(freshOrder).catch((err) => {
     logger.error('tally_async_error', { orderReference: order.orderNumber, error: String(err) });
   });
 }

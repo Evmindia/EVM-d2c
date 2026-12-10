@@ -142,6 +142,7 @@ describe('tally.service', () => {
       expect(sale.PartyLedgerName).toBe('D2C Local Sales');
       expect(sale.BuyerName).toBe('Rahul Sharma');
       expect(sale.ConsigneeName).toBe('Rahul Sharma');
+      expect(sale.Narration).toContain('PAID');
       expect(sale.Narration).toContain('Rahul Sharma');
       expect(sale.Narration).toContain('9876543210');
       expect(sale.Narration).toContain('EVM-2026-0001');
@@ -251,6 +252,71 @@ describe('tally.service', () => {
       const res = await sendOrderToTallyDetailed(baseOrder);
       expect(res.success).toBe(false);
       expect(res.error).toBe('Duplicate Voucher Number SOEVM299V60J2-V');
+    });
+
+    it('refuses to send unpaid PAYMENT_PENDING orders to Tally', async () => {
+      const fetchSpy = vi.fn();
+      global.fetch = fetchSpy as any;
+
+      const unpaidOrder: Order = {
+        ...baseOrder,
+        orderStatus: 'PAYMENT_PENDING',
+        payment: { status: 'PENDING', provider: 'smartgateway', providerOrderId: 'ord_1', providerPaymentId: null },
+      };
+
+      const res = await sendOrderToTallyDetailed(unpaidOrder);
+      expect(res.success).toBe(false);
+      expect(res.error).toContain('not paid');
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('generates a new voucher version and captures new MasterID on manual resend', async () => {
+      const sentPayloads: any[] = [];
+      let attempt = 0;
+      global.fetch = vi.fn(async (_url: any, options: any) => {
+        attempt += 1;
+        sentPayloads.push(JSON.parse(options.body));
+        if (attempt === 1) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              message: "Voucher number 'SOEVM20260001-V2' already exists in Tally (Sales (Vasai)), MasterID 880217; not sent.",
+            }),
+            { status: 400 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: { created: 1, lastMasterId: '880218', voucherNumber: 'SOEVM20260001-V3' },
+          }),
+          { status: 200 },
+        );
+      }) as any;
+
+      const previouslySyncedOrder: Order = {
+        ...baseOrder,
+        tallyStatus: 'SENT',
+        tallySyncedAt: '2026-12-10T12:38:57.142Z',
+      };
+
+      const res = await sendOrderToTallyDetailed(previouslySyncedOrder, {
+        allowNewVoucherOnResend: true,
+      });
+
+      expect(res.success).toBe(true);
+      expect(res.voucherNumber).toBe('SOEVM20260001-V3');
+      expect(res.masterId).toBe('880218');
+      expect(sentPayloads[0].Sale[0].VoucherNumber).toBe('SOEVM20260001-V2');
+      expect(sentPayloads[1].Sale[0].VoucherNumber).toBe('SOEVM20260001-V3');
+      expect(patchOrderMock).toHaveBeenCalledWith(
+        'ord_123',
+        expect.objectContaining({
+          tallyStatus: 'SENT',
+          tallyVoucherNumber: 'SOEVM20260001-V3',
+          tallyMasterId: '880218',
+        }),
+      );
     });
   });
 });

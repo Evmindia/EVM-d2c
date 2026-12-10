@@ -417,7 +417,8 @@ export function TaxInvoice({ order, showPrintButton = true }: TaxInvoiceProps) {
       </div>
 
       {/* Invoice Bottom Footer Notices */}
-      <div className="mt-2 text-center text-[9px] font-bold tracking-wider uppercase">
+      <div className="mt-2 text-center text-[9px] font-bold tracking-wider uppercase space-y-0.5">
+        <p className="text-neutral-600 font-medium normal-case">Customer Support: support@evmzone.com</p>
         <p className="text-neutral-500 font-normal">This is a Computer Generated Invoice</p>
       </div>
     </div>

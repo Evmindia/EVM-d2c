@@ -123,6 +123,8 @@ export interface Order {
   /** Tally ERP export status: 'SENT' | 'FAILED' | 'PENDING' | null. */
   tallyStatus?: 'SENT' | 'FAILED' | 'PENDING' | null;
   tallySyncedAt?: string | null;
+  tallyVoucherNumber?: string | null;
+  tallyMasterId?: string | null;
 
   createdAt: string;
   updatedAt: string;

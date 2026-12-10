@@ -313,8 +313,12 @@ export async function adminAdvanceOrderStatus(
   const updated = await getOrderById(order.id);
   if (!updated) throw new AppError('internal_error', { internal: 'order vanished after patch' });
 
-  if (to === 'SHIPPED') {
-    // Non-blocking trigger to push order voucher to Tally ERP
+  if (
+    to === 'SHIPPED' &&
+    updated.tallyStatus !== 'SENT' &&
+    (updated.payment?.status === 'CAPTURED' || updated.orderStatus === 'PAID')
+  ) {
+    // Non-blocking fallback trigger if a paid order wasn't already synced at capture time
     sendOrderToTally(updated).catch((err) => {
       logger.error('tally_auto_sync_on_shipped_failed', {
         orderNumber: updated.orderNumber,

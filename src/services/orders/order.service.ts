@@ -19,7 +19,7 @@ import { recordAudit } from '@/lib/audit/audit';
 import { logger } from '@/lib/logger';
 import { isEshipzShipmentConfigured, eshipzConfig } from '@/lib/eshipz/config';
 import { createShipment } from '@/lib/eshipz/shipment';
-import { sendOrderToTally } from '@/services/tally/tally.service';
+import { isOrderPaidForTally, sendOrderToTally } from '@/services/tally/tally.service';
 import { getProductsByIds } from '@/services/catalog/product.service';
 import {
   createOrderIdempotent,
@@ -316,7 +316,7 @@ export async function adminAdvanceOrderStatus(
   if (
     to === 'SHIPPED' &&
     updated.tallyStatus !== 'SENT' &&
-    (updated.payment?.status === 'CAPTURED' || updated.orderStatus === 'PAID')
+    isOrderPaidForTally(updated)
   ) {
     // Non-blocking fallback trigger if a paid order wasn't already synced at capture time
     sendOrderToTally(updated).catch((err) => {

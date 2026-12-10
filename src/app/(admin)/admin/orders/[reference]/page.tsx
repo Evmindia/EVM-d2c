@@ -68,6 +68,12 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
 
   async function pushToTally() {
     if (!order) return;
+    if (
+      order.tallyStatus === 'SENT' &&
+      !window.confirm('This order is already synced to Tally. Resyncing will create a new voucher version in Tally. Continue?')
+    ) {
+      return;
+    }
     setTallyBusy(true);
     setTallyMessage(null);
     try {

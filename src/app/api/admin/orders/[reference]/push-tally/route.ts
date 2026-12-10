@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth/require-admin';
 import { requirePermission as assertPermission } from '@/lib/security/authorize';
 import { getByOrderNumber } from '@/services/orders/order.repository';
 import { isValidOrderNumber } from '@/services/orders/order-number';
-import { sendOrderToTally } from '@/services/tally/tally.service';
+import { sendOrderToTallyDetailed } from '@/services/tally/tally.service';
 import { toAdminOrder } from '@/services/admin/admin.dto';
 
 export const runtime = 'nodejs';
@@ -24,11 +24,12 @@ export const POST = route(
     const order = await getByOrderNumber(ref);
     if (!order) throw new AppError('not_found');
 
-    const success = await sendOrderToTally(order);
+    const result = await sendOrderToTallyDetailed(order);
     const updated = await getByOrderNumber(ref);
 
     return ok({
-      success,
+      success: result.success,
+      error: result.error ?? null,
       order: updated ? toAdminOrder(updated) : null,
     });
   },

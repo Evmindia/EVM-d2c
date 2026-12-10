@@ -47,7 +47,13 @@ function formatDateDdMmYyyy(isoDate: string): string {
   return `${day}-${month}-${year}`;
 }
 
-export async function sendOrderToTally(order: Order): Promise<boolean> {
+export interface TallySyncResult {
+  success: boolean;
+  error?: string;
+  status?: number;
+}
+
+export async function sendOrderToTallyDetailed(order: Order): Promise<TallySyncResult> {
   try {
     const formattedDate = formatDateDdMmYyyy(order.createdAt);
     const voucherNo = `SO${order.orderNumber.replace(/[^A-Za-z0-9]/g, '')}-V`;
@@ -158,7 +164,7 @@ export async function sendOrderToTally(order: Order): Promise<boolean> {
     const customerContact = customerPhone ? `${customerName} (${customerPhone})` : customerName;
     const paymentSummary =
       order.payment?.status === 'CAPTURED'
-        ? `Prepaid (${order.payment.provider || 'Online'}${order.payment.providerPaymentId ? ` #${order.payment.providerPaymentId}` : ''})`
+        ? `Prepaid (${order.payment.provider || 'Online'}${order.payment.providerPaymentId ? ` ${order.payment.providerPaymentId}` : ''})`
         : 'Payment Pending';
 
     const payload = {
@@ -169,7 +175,7 @@ export async function sendOrderToTally(order: Order): Promise<boolean> {
           RefNo: refNo,
           RefDate: formattedDate,
           VoucherType: 'Sales (Vasai)',
-          Narration: `${customerContact} | Order ${order.orderNumber} | ${paymentSummary}`,
+          Narration: `${customerContact} - Order ${order.orderNumber} - ${paymentSummary}`,
           BuyerName: customerName,
           BuyerAddressType: 'Primary',
           BuyerAdd_1: order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1 || '',
@@ -251,18 +257,55 @@ export async function sendOrderToTally(order: Order): Promise<boolean> {
     clearTimeout(timeoutId);
 
     const responseText = await response.text();
-    if (response.ok) {
+    const parsed = parseTallyGatewayResponse(responseText);
+
+    const tallyRejected =
+      !response.ok || parsed?.success === false || (parsed?.data?.errors ?? 0) > 0;
+
+    if (!tallyRejected) {
       logger.info('tally_sync_success', { orderNumber: order.orderNumber, response: responseText.slice(0, 200) });
       await patchOrder(order.id, { tallyStatus: 'SENT', tallySyncedAt: new Date().toISOString() }).catch(() => {});
-      return true;
-    } else {
-      logger.error('tally_sync_failed', { orderNumber: order.orderNumber, status: response.status, body: responseText.slice(0, 200) });
-      await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
-      return false;
+      return { success: true, status: response.status };
     }
-  } catch (err) {
-    logger.error('tally_sync_error', { orderNumber: order.orderNumber, error: String(err) });
+
+    const detailError =
+      parsed?.data?.error ||
+      parsed?.message ||
+      parsed?.rawTallyResponse ||
+      responseText.slice(0, 240) ||
+      `HTTP ${response.status}`;
+
+    logger.error('tally_sync_failed', {
+      orderNumber: order.orderNumber,
+      status: response.status,
+      body: responseText.slice(0, 200),
+    });
     await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
-    return false;
+    return { success: false, status: response.status, error: detailError };
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    logger.error('tally_sync_error', { orderNumber: order.orderNumber, error: errMsg });
+    await patchOrder(order.id, { tallyStatus: 'FAILED' }).catch(() => {});
+    return { success: false, error: errMsg };
   }
+}
+
+interface TallyGatewayResponse {
+  success?: boolean;
+  message?: string | null;
+  data?: { errors?: number; error?: string | null } | null;
+  rawTallyResponse?: string | null;
+}
+
+function parseTallyGatewayResponse(text: string): TallyGatewayResponse | null {
+  try {
+    return JSON.parse(text) as TallyGatewayResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function sendOrderToTally(order: Order): Promise<boolean> {
+  const res = await sendOrderToTallyDetailed(order);
+  return res.success;
 }

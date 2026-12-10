@@ -75,7 +75,11 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
         method: 'POST',
         headers: { 'content-type': 'application/json' },
       });
-      const json = (await res.json()) as { ok: boolean; data?: { success: boolean; order?: AdminOrder }; error?: { message: string } };
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: { success: boolean; error?: string | null; order?: AdminOrder };
+        error?: { message: string };
+      };
       if (!res.ok || !json.ok) throw new Error(json.error?.message ?? 'Tally export failed.');
       if (json.data?.order) {
         setOrder(json.data.order);
@@ -83,7 +87,11 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ref
       if (json.data?.success) {
         setTallyMessage('Successfully exported Sales Order to Tally!');
       } else {
-        setTallyMessage('Failed to export to Tally ERP. Check endpoint availability.');
+        setTallyMessage(
+          json.data?.error
+            ? `Tally export failed: ${json.data.error}`
+            : 'Failed to export to Tally ERP. Check endpoint availability.',
+        );
       }
     } catch (e) {
       setTallyMessage(e instanceof Error ? e.message : 'Tally export failed.');

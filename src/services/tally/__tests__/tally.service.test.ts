@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getTallyItemName, sendOrderToTally } from '../tally.service';
+import { getTallyItemName, sendOrderToTally, sendOrderToTallyDetailed } from '../tally.service';
 import type { Order } from '@/services/orders/order.types';
 
 const patchOrderMock = vi.fn(async () => {});
@@ -227,11 +227,30 @@ describe('tally.service', () => {
         });
       }) as any;
 
-      const success = await sendOrderToTally(baseOrder);
-      expect(success).toBe(false);
+      const res = await sendOrderToTallyDetailed(baseOrder);
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('Invalid API key');
+      expect(res.status).toBe(401);
       expect(patchOrderMock).toHaveBeenCalledWith('ord_123', {
         tallyStatus: 'FAILED',
       });
+    });
+
+    it('detects Tally-level errors inside 200 payload and surfaces detail error', async () => {
+      global.fetch = vi.fn(async () => {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: 'Tally import failed',
+            data: { errors: 1, error: 'Duplicate Voucher Number SOEVM299V60J2-V' },
+          }),
+          { status: 200 },
+        );
+      }) as any;
+
+      const res = await sendOrderToTallyDetailed(baseOrder);
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('Duplicate Voucher Number SOEVM299V60J2-V');
     });
   });
 });

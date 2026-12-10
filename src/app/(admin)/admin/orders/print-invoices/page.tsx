@@ -97,6 +97,7 @@ export default function PrintInvoicesPage({
             Standard Format: <strong>A4 / In-Box Packing Slip</strong>
           </span>
           <button
+            type="button"
             onClick={() => window.print()}
             disabled={loading || orders.length === 0}
             className="rounded bg-white text-gray-900 px-4 py-1.5 text-xs font-bold hover:bg-gray-100 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
@@ -119,29 +120,36 @@ export default function PrintInvoicesPage({
       )}
 
       {/* Printable Invoices Stream */}
-      <div className="py-6 print:py-0 bg-gray-100 print:bg-white min-h-screen space-y-6 print:space-y-0">
+      <div className="py-6 print:py-0 bg-gray-100 print:bg-white min-h-screen print:min-h-0 space-y-6 print:space-y-0">
         {orders.map((order) => (
-          <div key={order.orderNumber} className="print:m-0">
+          <div key={order.orderNumber} className="printable-invoice-wrap print:m-0">
             <PrintableInvoice order={order} />
           </div>
         ))}
       </div>
 
-      <style jsx global>{`
+      <style>{`
         @media print {
           @page {
             size: A4 portrait;
-            margin: 10mm;
+            margin: 8mm;
           }
-          body {
+          html, body, main {
             background-color: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
           nav, header, footer, .print\\:hidden {
             display: none !important;
+          }
+          .printable-invoice-wrap:not(:last-child) {
+            page-break-after: always;
+            break-after: page;
           }
         }
       `}</style>

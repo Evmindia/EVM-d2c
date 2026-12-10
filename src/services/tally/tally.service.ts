@@ -155,6 +155,11 @@ export async function sendOrderToTally(order: Order): Promise<boolean> {
 
     const customerName = order.customerName || 'D2C Customer';
     const customerPhone = order.customerPhone || '';
+    const customerContact = customerPhone ? `${customerName} (${customerPhone})` : customerName;
+    const paymentSummary =
+      order.payment?.status === 'CAPTURED'
+        ? `Prepaid (${order.payment.provider || 'Online'}${order.payment.providerPaymentId ? ` #${order.payment.providerPaymentId}` : ''})`
+        : 'Payment Pending';
 
     const payload = {
       Sale: [
@@ -164,7 +169,7 @@ export async function sendOrderToTally(order: Order): Promise<boolean> {
           RefNo: refNo,
           RefDate: formattedDate,
           VoucherType: 'Sales (Vasai)',
-          Narration: `EVM Storefront Order ${order.orderNumber}`,
+          Narration: `${customerContact} | Order ${order.orderNumber} | ${paymentSummary}`,
           BuyerName: customerName,
           BuyerAddressType: 'Primary',
           BuyerAdd_1: order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1 || '',

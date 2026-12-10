@@ -56,16 +56,19 @@ export function TaxInvoice({ order, showPrintButton = true }: TaxInvoiceProps) {
           /* Force 1-page A4 paper setup */
           @page {
             size: A4 portrait;
-            margin: 4mm 6mm 4mm 6mm;
+            margin: 6mm;
           }
 
-          html, body {
+          html, body, main, #main {
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
             width: 100% !important;
             height: auto !important;
+            min-height: 0 !important;
             overflow: visible !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
 
           .tax-invoice-printable {
@@ -75,8 +78,6 @@ export function TaxInvoice({ order, showPrintButton = true }: TaxInvoiceProps) {
             padding: 0 !important;
             box-shadow: none !important;
             border: none !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
           }
         }
       `}</style>
@@ -138,20 +139,26 @@ export function TaxInvoice({ order, showPrintButton = true }: TaxInvoiceProps) {
             <div className="p-2 space-y-0.5">
               <p className="font-bold uppercase text-[9px] text-neutral-800">Consignee (Ship to)</p>
               <p className="font-bold uppercase">{order.customerName}</p>
-              <p>{order.shippingAddress.addressLine1}</p>
-              {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
-              <p>{order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.postalCode}</p>
-              <p>State Name : {order.shippingAddress.state}, Code : {customerStateCode}</p>
+              <p>{order.shippingAddress?.addressLine1}</p>
+              {order.shippingAddress?.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
+              <p>{order.shippingAddress?.city}, {order.shippingAddress?.state} - {order.shippingAddress?.postalCode}</p>
+              <p>State Name : {order.shippingAddress?.state}, Code : {customerStateCode}</p>
             </div>
 
             {/* Buyer (Bill to) */}
             <div className="p-2 space-y-0.5">
               <p className="font-bold uppercase text-[9px] text-neutral-800">Buyer (Bill to)</p>
               <p className="font-bold uppercase">{order.customerName}</p>
-              <p>{order.billingAddress.addressLine1}</p>
-              {order.billingAddress.addressLine2 && <p>{order.billingAddress.addressLine2}</p>}
-              <p>{order.billingAddress.city}, {order.billingAddress.state} - {order.billingAddress.postalCode}</p>
-              <p>State Name : {order.billingAddress.state}, Code : {customerStateCode}</p>
+              <p>{order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1}</p>
+              {(order.billingAddress?.addressLine2 || order.shippingAddress?.addressLine2) && (
+                <p>{order.billingAddress?.addressLine2 || order.shippingAddress?.addressLine2}</p>
+              )}
+              <p>
+                {order.billingAddress?.city || order.shippingAddress?.city},{' '}
+                {order.billingAddress?.state || order.shippingAddress?.state} -{' '}
+                {order.billingAddress?.postalCode || order.shippingAddress?.postalCode}
+              </p>
+              <p>State Name : {order.billingAddress?.state || order.shippingAddress?.state}, Code : {customerStateCode}</p>
               <p>Place of Supply : {customerStateName}</p>
             </div>
           </div>

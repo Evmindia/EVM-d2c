@@ -79,14 +79,7 @@ export function PrintableInvoice({ order }: PrintableInvoiceProps) {
 
   return (
     <div
-      className="invoice-page mx-auto bg-white text-black font-sans leading-normal p-6 border border-gray-300 print:border-none print:p-0"
-      style={{
-        width: '8.27in', // A4 standard width
-        minHeight: '11in',
-        boxSizing: 'border-box',
-        pageBreakAfter: 'always',
-        breakAfter: 'page',
-      }}
+      className="invoice-page mx-auto w-full max-w-[8.27in] bg-white text-black font-sans leading-normal p-6 border border-gray-300 print:border-none print:p-0 print:max-w-none"
     >
       {/* 1. Header */}
       <div className="flex justify-between items-start border-b-2 border-black pb-4">
@@ -127,8 +120,8 @@ export function PrintableInvoice({ order }: PrintableInvoiceProps) {
               Payment Mode:{' '}
               <strong className="uppercase">
                 {order.paymentStatus === 'CAPTURED' || order.paymentStatus === 'PAID'
-                  ? 'Prepaid (Razorpay Online)'
-                  : 'Cash on Delivery'}
+                  ? 'Prepaid Online'
+                  : 'Standard / Pending'}
               </strong>
             </p>
             {order.awbNumber && (

@@ -140,6 +140,11 @@ describe('tally.service', () => {
       expect(sale.VoucherType).toBe('Sales (Vasai)');
       expect(sale.SalesLedger).toBe('Local Sales');
       expect(sale.PartyLedgerName).toBe('D2C Local Sales');
+      expect(sale.BuyerName).toBe('Rahul Sharma');
+      expect(sale.ConsigneeName).toBe('Rahul Sharma');
+      expect(sale.Narration).toContain('Rahul Sharma');
+      expect(sale.Narration).toContain('9876543210');
+      expect(sale.Narration).toContain('EVM-2026-0001');
       expect(sale.TotalAmount).toBe(1180);
       expect(sale.ItemDetails[0].ItemName).toBe(
         'Power Bank 10000Mah (EVM P0301) - EnMag Ace White',

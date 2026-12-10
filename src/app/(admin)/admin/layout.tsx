@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
+    <div className="min-h-screen bg-gray-50 print:min-h-0 print:bg-white">
+      <header className="border-b bg-white print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold">EVM Admin</span>
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="mx-auto max-w-6xl p-4 print:m-0 print:max-w-none print:p-0">
         <AdminGuard>{children}</AdminGuard>
       </main>
     </div>

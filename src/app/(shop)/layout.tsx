@@ -16,7 +16,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         Skip to content
       </a>
       <StoreHeader />
-      <main id="main" className="min-h-[calc(100vh-14rem)] overflow-x-clip">{children}</main>
+      <main id="main" className="min-h-[calc(100vh-14rem)] overflow-x-clip print:min-h-0 print:overflow-visible">{children}</main>
       <Footer />
     </AuthProvider>
   );

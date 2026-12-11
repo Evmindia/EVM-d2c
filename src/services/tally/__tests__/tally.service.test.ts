@@ -137,29 +137,35 @@ describe('tally.service', () => {
       expect(capturedHeaders['Authorization']).toBe('Bearer secret-test-key');
 
       const sale = capturedPayload.Sale[0];
-      expect(sale.VoucherType).toBe('Sales (Vasai)');
+      expect(sale.VoucherType).toBe('Sales');
       expect(sale.SalesLedger).toBe('Local Sales');
       expect(sale.PartyLedgerName).toBe('D2C Local Sales');
       expect(sale.BuyerName).toBe('Rahul Sharma');
+      expect(sale.BuyerAddressType).toBe('');
       expect(sale.ConsigneeName).toBe('Rahul Sharma');
+      expect(sale.ConsigneeContactLine).toBe('Contact: Rahul Sharma, Mob: 9876543210');
+      expect(sale.BuyerGSTRegistrationType).toBe('Unregistered/Consumer');
+      expect(sale.TaxUnitName).toBe('Maharashtra Registration');
+      expect(sale.DispatchFromAddressType).toBe('BHIWANDI NEW');
+      expect(sale.DispatchFromAddress_1).toBe('A8 GALA NO 5 TO 8, PARAMOUNT LOGITRADE CENTRE,');
+      expect(sale.DispatchFromAddress_2).toBe('PISE ROAD, NEAR SAWAD NAKA, LONAD VILLAGE');
+      expect(sale.DispatchFromAddress_3).toBe('BHIWANDI, THANE, MAHARASHTRA, 421302');
+      expect(sale.DispatchFromPinCode).toBe('421302');
       expect(sale.Narration).toContain('PAID');
       expect(sale.Narration).toContain('Rahul Sharma');
       expect(sale.Narration).toContain('9876543210');
       expect(sale.Narration).toContain('EVM-2026-0001');
       expect(sale.TotalAmount).toBe(1180);
-      expect(sale.ItemDetails[0].ItemName).toBe(
-        'Power Bank 10000Mah (EVM P0301) - EnMag Ace White',
-      );
-      expect(sale.ItemDetails[0].GodownName).toBe('VASAI BRANCH');
-      expect(sale.ItemDetails[0].Quantity).toBe(1);
-      expect(sale.ItemDetails[0].Qty).toBe(1);
-      expect(sale.ItemDetails[0].BilledQty).toBe(1);
-      expect(sale.ItemDetails[0].ActualQty).toBe(1);
-      expect(sale.ItemDetails[0].Unit).toBe('PCS');
-      expect(sale.TotalQty).toBe(1);
-      expect(sale.TotalQuantity).toBe(1);
-      expect(sale.OrderNo).toBe('EVM-2026-0001');
-      expect(sale.PONumber).toBe('EVM-2026-0001');
+      expect(sale.ItemDetails[0]).toEqual({
+        ItemName: 'Power Bank 10000Mah (EVM P0301) - EnMag Ace White',
+        GodownName: 'VASAI BRANCH',
+        Unit: 'PCS',
+        Quantity: 1,
+        Rate: 1000,
+        Discount: 0,
+        Amount: 1000,
+        TaxPercent: 18,
+      });
 
       const ledgerNames = sale.LedgerDetails.map((l: any) => l.LedgerName);
       expect(ledgerNames).toContain('D2C Local Sales');
@@ -308,7 +314,9 @@ describe('tally.service', () => {
       expect(res.voucherNumber).toBe('SOEVM20260001-V3');
       expect(res.masterId).toBe('880218');
       expect(sentPayloads[0].Sale[0].VoucherNumber).toBe('SOEVM20260001-V2');
+      expect(sentPayloads[0].Sale[0].RefNo).toBe('SOEVM20260001');
       expect(sentPayloads[1].Sale[0].VoucherNumber).toBe('SOEVM20260001-V3');
+      expect(sentPayloads[1].Sale[0].RefNo).toBe('SOEVM20260001');
       expect(patchOrderMock).toHaveBeenCalledWith(
         'ord_123',
         expect.objectContaining({

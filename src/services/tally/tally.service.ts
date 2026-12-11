@@ -82,15 +82,9 @@ function resolveInitialVoucherVersion(order: Order, allowNewVoucherOnResend: boo
 }
 
 function formatVoucherIds(cleanOrderRef: string, version: number): { voucherNo: string; refNo: string } {
-  if (version <= 1) {
-    return {
-      voucherNo: `SO${cleanOrderRef}-V`,
-      refNo: `SO${cleanOrderRef}`,
-    };
-  }
   return {
-    voucherNo: `SO${cleanOrderRef}-V${version}`,
-    refNo: `SO${cleanOrderRef}-V${version}`,
+    voucherNo: version <= 1 ? `SO${cleanOrderRef}-V` : `SO${cleanOrderRef}-V${version}`,
+    refNo: `SO${cleanOrderRef}`,
   };
 }
 
@@ -123,8 +117,6 @@ function buildTallySalePayload(order: Order, voucherNo: string, refNo: string) {
   const totalCalculatedTax = isInterState ? igstRupees : cgstRupees + sgstRupees;
   const roundOff = Number((totalRupees - (subtotalRupees + totalCalculatedTax)).toFixed(2));
 
-  const totalQty = order.items.reduce((sum, it) => sum + (it.quantity || 1), 0);
-
   const itemDetails = order.items.map((it) => {
     const qty = typeof it.quantity === 'number' && it.quantity > 0 ? it.quantity : 1;
     const rate = Number((it.unitPrice / 100).toFixed(2));
@@ -133,19 +125,11 @@ function buildTallySalePayload(order: Order, voucherNo: string, refNo: string) {
       ItemName: getTallyItemName(it.sku, it.productTitleSnapshot),
       GodownName: 'VASAI BRANCH',
       Unit: 'PCS',
-      RateUnit: 'PCS',
-      BilledUnit: 'PCS',
-      ActualUnit: 'PCS',
       Quantity: qty,
-      Qty: qty,
-      BilledQty: qty,
-      ActualQty: qty,
-      BilledQuantity: qty,
-      ActualQuantity: qty,
       Rate: rate,
       Discount: 0,
       Amount: amount,
-      TaxPercent: 18.0,
+      TaxPercent: 18,
     };
   });
 
@@ -203,17 +187,21 @@ function buildTallySalePayload(order: Order, voucherNo: string, refNo: string) {
     ? ` - ${order.payment.provider}${order.payment.providerPaymentId ? ` ${order.payment.providerPaymentId}` : ''}`
     : '';
 
+  const consigneeContactLine = customerPhone
+    ? `Contact: ${customerName}, Mob: ${customerPhone}`
+    : `Contact: ${customerName}`;
+
   return {
     Sale: [
       {
         VoucherNumber: voucherNo,
         VoucherDate: formattedDate,
         RefNo: refNo,
-        RefDate: formattedDate,
-        VoucherType: 'Sales (Vasai)',
+        VoucherType: 'Sales',
         Narration: `PAID - ${customerContact} - Order ${order.orderNumber}${providerSuffix}`,
+
         BuyerName: customerName,
-        BuyerAddressType: 'Primary',
+        BuyerAddressType: '',
         BuyerAdd_1: order.billingAddress?.addressLine1 || order.shippingAddress?.addressLine1 || '',
         BuyerAdd_2: order.billingAddress?.addressLine2 || order.shippingAddress?.addressLine2 || '',
         BuyerAdd_3: `${order.billingAddress?.city || order.shippingAddress?.city || ''}, ${customerStateName}, ${order.billingAddress?.postalCode || order.shippingAddress?.postalCode || ''}`,
@@ -222,46 +210,38 @@ function buildTallySalePayload(order: Order, voucherNo: string, refNo: string) {
         BuyerState: customerStateName,
         BuyerPincode: order.billingAddress?.postalCode || order.shippingAddress?.postalCode || '',
         BuyerGSTNo: '',
-        BuyerGSTRegistrationType: 'Consumer',
+        BuyerGSTRegistrationType: 'Unregistered/Consumer',
+
         ConsigneeName: customerName,
-        ConsigneeMailingName: customerName,
-        ConsigneeAddressType: 'Primary',
         ConsigneeAdd_1: order.shippingAddress?.addressLine1 || '',
         ConsigneeAdd_2: order.shippingAddress?.addressLine2 || '',
         ConsigneeAdd_3: `${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
-        ConsigneeAdd_4: customerPhone ? `Mob: ${customerPhone}` : '',
+        ConsigneeContactLine: consigneeContactLine,
         ConsigneeCountry: 'India',
         ConsigneeState: customerStateName,
         ConsigneePincode: order.shippingAddress?.postalCode || '',
         ConsigneeGSTNo: '',
+
         DispatchFromName: 'HUNDIA INFOSOLUTIONS PVT LTD',
-        DispatchFromAddressType: 'VASAI NEW',
-        DispatchFromAddress_1: 'GALA NO .2, 102, 202, 302, INDUSTRIAL BLDG.,',
-        DispatchFromAddress_2: 'SQUARE INDUSTRIAL PARK,TUNGARESHWAR PHATA, SATIVALI,',
-        DispatchFromAddress_3: 'N.H - 8,VASAI ( E),PALGHAR - 401208',
+        DispatchFromAddressType: 'BHIWANDI NEW',
+        DispatchFromAddress_1: 'A8 GALA NO 5 TO 8, PARAMOUNT LOGITRADE CENTRE,',
+        DispatchFromAddress_2: 'PISE ROAD, NEAR SAWAD NAKA, LONAD VILLAGE',
+        DispatchFromAddress_3: 'BHIWANDI, THANE, MAHARASHTRA, 421302',
         DispatchFromAddress_4: '',
         DispatchFromStateName: 'Maharashtra',
-        DispatchFromPinCode: '401208',
+        DispatchFromPinCode: '421302',
         DispatchFromGSTIN: SELLER.gstin,
+
         SalesLedger: salesLedger,
         TotalAmount: totalRupees,
         CompanyGSTIN: SELLER.gstin,
         CompanyState: 'Maharashtra',
+        TaxUnitName: 'Maharashtra Registration',
         IsInterState: isInterState,
+
         ItemDetails: itemDetails,
         LedgerDetails: ledgerDetails,
         PartyLedgerName: partyLedger,
-        PartyAddress: `${order.shippingAddress?.addressLine1 || ''}, ${order.shippingAddress?.city || ''}, ${customerStateName}, ${order.shippingAddress?.postalCode || ''}`,
-        PartyContactDetails: customerPhone,
-        ReferenceNumber: order.orderNumber,
-        OrderNo: order.orderNumber,
-        OrderDate: formattedDate,
-        BuyerOrderNo: order.orderNumber,
-        BuyerOrderDate: formattedDate,
-        PONumber: order.orderNumber,
-        PODate: formattedDate,
-        TotalQty: totalQty,
-        TotalQuantity: totalQty,
       },
     ],
   };
@@ -286,7 +266,7 @@ export async function sendOrderToTallyDetailed(
   const allowResend = Boolean(options?.allowNewVoucherOnResend);
   const timeoutMs = allowResend ? 45000 : 30000;
   let version = resolveInitialVoucherVersion(order, allowResend);
-  const maxAttempts = allowResend ? 5 : 1;
+  const maxAttempts = allowResend ? 10 : 1;
   let lastAttemptedVoucher = formatVoucherIds(cleanRef, version).voucherNo;
   try {
 
